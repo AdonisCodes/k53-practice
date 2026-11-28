@@ -12,7 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "./components/ui/dialog";
-import { loadBank, matchesFilters, searchBlob } from "./lib/data";
+import { loadBankProgressive, matchesFilters, searchBlob } from "./lib/data";
 import { columnOf } from "./lib/progress";
 import {
   loadSrs,
@@ -52,6 +52,8 @@ function Stat({ label, value, accent = false }: { label: string; value: string; 
 
 export default function App() {
   const [loading, setLoading] = useState(true);
+  const [bankDone, setBankDone] = useState(false);
+  const [questionCount, setQuestionCount] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [warnings, setWarnings] = useState<string[]>([]);
   const [questions, setQuestions] = useState<Question[]>([]);
@@ -65,25 +67,42 @@ export default function App() {
   const [view, setView] = useState<"board" | "review">("board");
 
   useEffect(() => {
-    let cancelled = false;
-    loadBank()
-      .then((bank) => {
-        if (cancelled) return;
-        setQuestions(bank.questions);
-        setSources(bank.index.sources);
-        setUpdatedAt(bank.index.updatedAt ?? null);
-        setWarnings(bank.warnings);
-        setLoading(false);
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        setError(err instanceof Error ? err.message : String(err));
-        setLoading(false);
-      });
+    const ac = new AbortController();
+    loadBankProgressive((snapshot) => {
+      setQuestions(snapshot.questions);
+      setSources(snapshot.sources);
+      setUpdatedAt(snapshot.updatedAt);
+      setWarnings(snapshot.warnings);
+      setQuestionCount(snapshot.questionCount);
+      setBankDone(snapshot.done);
+      setLoading(false);
+      setError(null);
+    }, ac.signal).catch((err) => {
+      if (ac.signal.aborted) return;
+      setError(err instanceof Error ? err.message : String(err));
+      setLoading(false);
+    });
     return () => {
-      cancelled = true;
+      ac.abort();
     };
   }, []);
+
+  useEffect(() => {
+    if (!("serviceWorker" in navigator)) return;
+    const onMessage = (event: MessageEvent) => {
+      const next = event.data?.updatedAt;
+      if (
+        typeof next === "string" &&
+        updatedAt &&
+        next !== updatedAt &&
+        (event.data?.type === "k53-sw-activated" || event.data?.type === "k53-index-updated")
+      ) {
+        window.location.reload();
+      }
+    };
+    navigator.serviceWorker.addEventListener("message", onMessage);
+    return () => navigator.serviceWorker.removeEventListener("message", onMessage);
+  }, [updatedAt]);
 
   const commitSrs = (next: SrsStore) => {
     saveSrs(next);
@@ -187,7 +206,14 @@ export default function App() {
               </p>
             </div>
             <div className="flex flex-wrap gap-2 text-xs">
-              <Stat label="Questions" value={String(questions.length)} />
+              <Stat
+                label="Questions"
+                value={
+                  questionCount && !bankDone
+                    ? `${questions.length}/${questionCount}`
+                    : String(questions.length)
+                }
+              />
               {Object.entries(sourceCounts).map(([id, count]) => (
                 <div key={id} className="hidden sm:block">
                   <Stat label={sourceShortName(id, sources)} value={String(count)} />
@@ -261,9 +287,19 @@ export default function App() {
                 {warnings.join(" ")}
               </div>
             ) : null}
+            {!bankDone ? (
+              <p
+                className="mb-3 rounded-lg border border-[#d5ddd4] bg-white/80 px-3 py-2 text-xs text-[#3d5247]"
+                aria-live="polite"
+              >
+                Loading more questions {questions.length}/{questionCount ?? "…"}
+              </p>
+            ) : null}
             {filtered.length === 0 ? (
               <p className="rounded-xl border border-dashed border-[#c5d0c2] bg-white/70 px-4 py-16 text-center text-sm text-[#5b6e63]">
-                No questions match those filters. Clear search or widen the source / type.
+                {!bankDone
+                  ? "First cards are on the way…"
+                  : "No questions match those filters. Clear search or widen the source / type."}
               </p>
             ) : view === "review" ? (
               <div className="flex min-h-0 flex-1 flex-col">
@@ -271,6 +307,7 @@ export default function App() {
                   questions={filtered}
                   sources={sources}
                   store={srs}
+                  loadingMore={!bankDone}
                   onRate={handleRate}
                   onNewLimit={(limit) => commitSrs(setNewLimit(srs, limit))}
                 />

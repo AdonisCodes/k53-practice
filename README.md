@@ -21,7 +21,7 @@ npm ci
 npm run dev
 ```
 
-Vite serves the app at `/k53-practice/` (`base` in `vite.config.ts`). The runtime loads `data/index.json` and every listed batch via `import.meta.env.BASE_URL`, so image and fetch URLs work both locally and on GitHub Pages.
+Vite serves the app at `/k53-practice/` (`base` in `vite.config.ts`). Keep `public/data/` as `index.json` + `batches/` + `images/` (the overlay layout used for deltas). The production build minifies those batches into a few `data/packs/` files and a service worker; the runtime still resolves images and fetches via `import.meta.env.BASE_URL`.
 
 ```bash
 npm run build

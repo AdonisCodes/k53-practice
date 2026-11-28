@@ -36,6 +36,8 @@ function Prompt({ question }: { question: Question }) {
         <img
           src={dataUrl(question.image)}
           alt=""
+          loading="lazy"
+          decoding="async"
           className="max-h-64 w-full rounded-lg border border-[#e4eadc] bg-white object-contain"
         />
       ) : null}
@@ -175,6 +177,8 @@ function ImageSelectQuestion({
                 <img
                   src={dataUrl(option.image)}
                   alt={option.text}
+                  loading="lazy"
+                  decoding="async"
                   className="h-32 w-full object-contain bg-[#f4f1ea]"
                 />
               ) : null}
@@ -227,7 +231,13 @@ function HotspotQuestion({
         className="relative mt-3 block w-full overflow-hidden rounded-lg border border-[#d5ddd4] bg-white"
       >
         {question.image ? (
-          <img src={dataUrl(question.image)} alt="" className="w-full object-contain" />
+          <img
+            src={dataUrl(question.image)}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            className="w-full object-contain"
+          />
         ) : null}
         {point ? (
           <span
@@ -401,7 +411,13 @@ function FillBlankQuestion({
   return (
     <div>
       {question.image ? (
-        <img src={dataUrl(question.image)} alt="" className="mb-3 max-h-56 w-full object-contain" />
+        <img
+          src={dataUrl(question.image)}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          className="mb-3 max-h-56 w-full object-contain"
+        />
       ) : null}
       <p className="text-base leading-relaxed font-medium">
         {parts.length > 1
@@ -458,7 +474,13 @@ function StudyOnly({
             <li key={option.id}>
               {option.id}. {option.text}
               {option.image ? (
-                <img src={dataUrl(option.image)} alt="" className="mt-1 max-h-24 object-contain" />
+                <img
+                  src={dataUrl(option.image)}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  className="mt-1 max-h-24 object-contain"
+                />
               ) : null}
             </li>
           ))}

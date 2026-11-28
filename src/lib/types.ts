@@ -81,6 +81,8 @@ export type DataIndex = {
   updatedAt?: string;
   sources: SourcesMap;
   batches: string[];
+  packs?: string[];
+  questionCount?: number;
 };
 
 export type Filters = {

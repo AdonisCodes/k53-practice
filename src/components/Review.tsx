@@ -44,12 +44,14 @@ export function Review({
   questions,
   sources,
   store,
+  loadingMore = false,
   onRate,
   onNewLimit,
 }: {
   questions: Question[];
   sources: SourcesMap;
   store: SrsStore;
+  loadingMore?: boolean;
   onRate: (id: string, rating: Rating) => SrsStore;
   onNewLimit: (limit: number) => void;
 }) {
@@ -66,12 +68,10 @@ export function Review({
   const [answered, setAnswered] = useState<boolean | null | undefined>(undefined);
 
   useLayoutEffect(() => {
-    setCurrentId((current) => {
-      if (current && byId.has(current)) return current;
-      return pickNextCard(store, ids) ?? null;
-    });
+    if (currentId && byId.has(currentId)) return;
     setAnswered(undefined);
-  }, [ids, byId, store.newLimit]);
+    setCurrentId(pickNextCard(store, ids) ?? null);
+  }, [ids, byId, store.newLimit, currentId]);
 
   const question = currentId ? (byId.get(currentId) ?? null) : null;
   const card = currentId ? getCard(store, currentId) : null;
@@ -113,7 +113,9 @@ export function Review({
         <h2 className="font-display text-2xl">Review</h2>
         <p className="mt-2 max-w-xl text-sm text-[#3d5247]">
           {counts.total === 0
-            ? "You're caught up for now. Hard cards come back within minutes; easy ones stretch to days and weeks."
+            ? loadingMore
+              ? "More cards are still loading. You can review as they arrive."
+              : "You're caught up for now. Hard cards come back within minutes; easy ones stretch to days and weeks."
             : "No cards match these filters."}
         </p>
         <dl className="mt-5 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
